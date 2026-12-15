@@ -1,10 +1,9 @@
-
 import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 
 const API_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+  import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 export const api = axios.create({
   baseURL: API_URL,
@@ -14,16 +13,47 @@ export const api = axios.create({
   },
 });
 
+type RetriableRequest = InternalAxiosRequestConfig & {
+  _retry?: boolean;
+};
+
+let csrfPromise: Promise<string> | null = null;
 let refreshPromise: Promise<boolean> | null = null;
 
-api.interceptors.response.use(
-  (response) => response,
+async function getCsrfToken(): Promise<string> {
+  csrfPromise ??= api
+    .get("/auth/csrf")
+    .then(response => response.data.data.csrfToken as string)
+    .finally(() => {
+      csrfPromise = null;
+    });
 
-  async (error) => {
+  return csrfPromise;
+}
+
+api.interceptors.request.use(
+  async (config: InternalAxiosRequestConfig) => {
+    const method = config.method?.toUpperCase();
+
+    if (method && !["GET", "HEAD", "OPTIONS"].includes(method)) {
+      const token = await getCsrfToken();
+      config.headers.set("X-CSRF-Token", token);
+    }
+
+    return config;
+  }
+);
+
+api.interceptors.response.use(
+  response => response,
+
+  async (error: unknown) => {
+    if (!axios.isAxiosError(error)) {
+      throw error;
+    }
+
     const originalRequest = error.config as
-      | (InternalAxiosRequestConfig & {
-          _retry?: boolean;
-        })
+      | RetriableRequest
       | undefined;
 
     if (
@@ -31,38 +61,36 @@ api.interceptors.response.use(
       error.response?.status !== 401 ||
       originalRequest._retry
     ) {
-      return Promise.reject(error);
+      throw error;
     }
 
-    const url = originalRequest.url || "";
+    const url = originalRequest.url ?? "";
 
-    const excludedEndpoints = [
+    const excluded = [
       "/auth/login",
       "/auth/register",
       "/auth/logout",
       "/auth/refresh",
+      "/auth/forgot-password",
+      "/auth/reset-password",
+      "/auth/verify-email",
+      "/auth/resend-verification",
     ];
 
-    if (
-      excludedEndpoints.some((endpoint) =>
-        url.includes(endpoint)
-      )
-    ) {
-      return Promise.reject(error);
+    if (excluded.some(endpoint => url.includes(endpoint))) {
+      throw error;
     }
 
     originalRequest._retry = true;
 
     try {
-      if (!refreshPromise) {
-        refreshPromise = api
-          .post("/auth/refresh")
-          .then(() => true)
-          .catch(() => false)
-          .finally(() => {
-            refreshPromise = null;
-          });
-      }
+      refreshPromise ??= api
+        .post("/auth/refresh")
+        .then(() => true)
+        .catch(() => false)
+        .finally(() => {
+          refreshPromise = null;
+        });
 
       const refreshed = await refreshPromise;
 
@@ -71,12 +99,16 @@ api.interceptors.response.use(
           new Event("hangouts:auth-expired")
         );
 
-        return Promise.reject(error);
+        throw error;
       }
 
-      return api(originalRequest);
-    } catch (refreshError) {
-      return Promise.reject(refreshError);
+      return await api(originalRequest);
+    } catch (refreshError: unknown) {
+      window.dispatchEvent(
+        new Event("hangouts:auth-expired")
+      );
+
+      throw refreshError;
     }
   }
 );

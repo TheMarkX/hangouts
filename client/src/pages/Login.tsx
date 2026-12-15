@@ -1,20 +1,32 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+
+import { useState, type SubmitEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { AxiosError } from "axios";
 
 import { useAuthStore } from "../stores/auth.store";
 import { loginFormSchema } from "../validators/auth.validator";
 
+interface LocationState {
+  message?: string;
+}
+
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+
   const login = useAuthStore((state) => state.login);
+
+  const locationState = location.state as LocationState | null;
+  const successMessage = locationState?.message;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (
+    event: SubmitEvent<HTMLFormElement>
+  ): Promise<void> => {
     event.preventDefault();
     setError("");
 
@@ -33,7 +45,7 @@ export default function Login() {
 
       await login(validation.data);
 
-      navigate("/app", { replace: true });
+      await navigate("/app", { replace: true });
     } catch (err) {
       const apiError = err as AxiosError<{
         message?: string;
@@ -51,21 +63,28 @@ export default function Login() {
   return (
     <main className="auth-page">
       <section className="auth-card">
-
         <Link to="/login" className="brand-logo">
           H<span>.</span>
         </Link>
 
         <div className="auth-heading">
           <p className="auth-eyebrow">YOUR PEOPLE ARE HERE</p>
-
           <h1>Welcome back.</h1>
-
           <p>Pick up where your friendships left off.</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="auth-form">
+        {successMessage && (
+          <output className="auth-success">
+            {successMessage}
+          </output>
+        )}
 
+        <form
+          onSubmit={(event) => {
+            void handleSubmit(event);
+          }}
+          className="auth-form"
+        >
           <div className="form-group">
             <label htmlFor="email">Email address</label>
 
@@ -75,7 +94,7 @@ export default function Login() {
               placeholder="you@example.com"
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(event) => setEmail(event.target.value)}
               required
             />
           </div>
@@ -89,9 +108,22 @@ export default function Login() {
               placeholder="Enter your password"
               autoComplete="current-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(event) => setPassword(event.target.value)}
               required
             />
+          </div>
+
+          <p className="auth-footer">
+            Didn't receive your verification email?{" "}
+            <Link to="/resend-verification">
+              Resend it
+            </Link>
+          </p>
+
+          <div className="auth-footer">
+            <Link to="/forgot-password">
+              Forgot your password?
+            </Link>
           </div>
 
           {error && (
@@ -107,7 +139,6 @@ export default function Login() {
           >
             {loading ? "Logging in..." : "Log in"}
           </button>
-
         </form>
 
         <p className="auth-footer">
@@ -118,7 +149,6 @@ export default function Login() {
         <div className="auth-decoration">
           FIND YOUR PEOPLE. MAKE YOUR MOMENTS.
         </div>
-
       </section>
     </main>
   );

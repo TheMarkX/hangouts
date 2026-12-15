@@ -10,12 +10,17 @@ export default function Home() {
   const logout = useAuthStore((state) => state.logout);
 
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleLogout = async () => {
+  const handleLogout = async (): Promise<void> => {
     try {
       setLoading(true);
+      setError("");
+
       await logout();
-      navigate("/login", { replace: true });
+      await navigate("/login", { replace: true });
+    } catch {
+      setError("Unable to log out. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -23,7 +28,6 @@ export default function Home() {
 
   return (
     <main className="home-page">
-
       <header className="home-header">
         <div className="brand-logo">
           H<span>.</span>
@@ -31,7 +35,9 @@ export default function Home() {
 
         <button
           className="logout-button"
-          onClick={handleLogout}
+          onClick={() => {
+            void handleLogout();
+          }}
           disabled={loading}
         >
           {loading ? "Logging out..." : "Log out"}
@@ -49,6 +55,12 @@ export default function Home() {
           Your account is authenticated and your session is active.
         </p>
 
+        {error && (
+          <div className="auth-error" role="alert">
+            {error}
+          </div>
+        )}
+
         <div className="user-info">
           <span>LOGGED IN AS</span>
           <strong>{user?.email}</strong>
@@ -59,7 +71,6 @@ export default function Home() {
           PROFILE SETUP COMING NEXT
         </div>
       </section>
-
     </main>
   );
 }

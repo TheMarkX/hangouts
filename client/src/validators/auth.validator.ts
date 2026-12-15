@@ -1,11 +1,17 @@
 
 import { z } from "zod";
 
+const emailSchema = z
+  .string()
+  .trim()
+  .pipe(
+    z.email({
+      error: "Enter a valid email address.",
+    })
+  );
+
 export const loginFormSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .email("Enter a valid email address."),
+  email: emailSchema,
 
   password: z
     .string()
@@ -14,10 +20,7 @@ export const loginFormSchema = z.object({
 
 export const registerFormSchema = z
   .object({
-    email: z
-      .string()
-      .trim()
-      .email("Enter a valid email address."),
+    email: emailSchema,
 
     password: z
       .string()
@@ -25,7 +28,7 @@ export const registerFormSchema = z
       .max(128, "Password cannot exceed 128 characters.")
       .regex(/[a-z]/, "Include a lowercase letter.")
       .regex(/[A-Z]/, "Include an uppercase letter.")
-      .regex(/[0-9]/, "Include a number."),
+      .regex(/\d/, "Include a number."),
 
     confirmPassword: z
       .string()

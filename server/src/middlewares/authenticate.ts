@@ -1,5 +1,4 @@
 import type { Request, Response, NextFunction } from "express";
-
 import { prisma } from "../config/prisma.js";
 import { authConfig } from "../config/auth.js";
 import { verifyAccessToken } from "../utils/tokens.js";
@@ -27,13 +26,9 @@ export async function authenticate(
         id: payload.sid,
         userId: payload.sub,
         revokedAt: null,
-        expiresAt: {
-          gt: new Date(),
-        },
+        expiresAt: { gt: new Date() },
       },
-      select: {
-        id: true,
-      },
+      select: { id: true },
     });
 
     if (!session) {

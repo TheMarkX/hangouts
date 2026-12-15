@@ -16,6 +16,11 @@ import Home from "./pages/Home";
 import ProtectedRoute from "./components/ProtectedRoute";
 import PublicRoute from "./components/PublicRoute";
 
+import VerifyEmail from "./pages/auth/VerifyEmail";
+import ResendVerification from "./pages/auth/ResendVerification";
+import ForgotPassword from "./pages/auth/ForgotPassword";
+import ResetPassword from "./pages/auth/ResetPassword";
+
 function AppRoutes() {
   const initialize = useAuthStore(
     (state) => state.initialize
@@ -31,6 +36,10 @@ function AppRoutes() {
       <Route element={<PublicRoute />}>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/resend-verification" element={<ResendVerification />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
       </Route>
 
       <Route element={<ProtectedRoute />}>
@@ -40,6 +49,8 @@ function AppRoutes() {
       <Route path="/" element={<Navigate to="/app" replace />} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
+
+      
 
     </Routes>
   );

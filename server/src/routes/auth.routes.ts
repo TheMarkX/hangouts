@@ -1,61 +1,87 @@
 import { Router } from "express";
-
 import {
   register,
   login,
-  logout,
   refresh,
+  logout,
   me,
+  sessions,
+  revokeSession,
+  verifyEmailController,
+  resendVerificationController,
+  forgotPassword,
+  resetPasswordController,
+  changePasswordController,
 } from "../controllers/auth.controller.js";
 
 import { authenticate } from "../middlewares/authenticate.js";
-import { validateAuthOrigin } from "../middlewares/auth-origin.js";
+import { validateBrowserSecurity } from "../middlewares/csrf.js";
 
 import {
   loginRateLimit,
   registerRateLimit,
   refreshRateLimit,
+  sensitiveActionRateLimit,
+  passwordResetRateLimit,
+  verificationRateLimit,
 } from "../middlewares/auth-rate-limit.js";
 
 const router = Router();
 
-// Registration
-router.post(
-  "/register",
-  validateAuthOrigin,
-  registerRateLimit,
-  register
-);
+// Registration and authentication
+router.post("/register", validateBrowserSecurity, registerRateLimit, register);
+router.post("/login", validateBrowserSecurity, loginRateLimit, login);
+router.post("/refresh", validateBrowserSecurity, refreshRateLimit, refresh);
+router.post("/logout", validateBrowserSecurity, logout);
 
-// Login
-router.post(
-  "/login",
-  validateAuthOrigin,
-  loginRateLimit,
-  login
-);
-
-// Refresh session
-router.post(
-  "/refresh",
-  validateAuthOrigin,
-  refreshRateLimit,
-  refresh
-);
-
-// Logout current session
-router.post(
-  "/logout",
-  validateAuthOrigin,
+// Current user and session management
+router.get("/me", authenticate, me);
+router.get("/sessions", authenticate, sessions);
+router.delete(
+  "/sessions/:id",
+  validateBrowserSecurity,
   authenticate,
-  logout
+  sensitiveActionRateLimit,
+  revokeSession
 );
 
-// Retrieve current authenticated user
-router.get(
-  "/me",
+// Email verification
+router.post(
+  "/verify-email",
+  validateBrowserSecurity,
+  verificationRateLimit,
+  verifyEmailController
+);
+
+router.post(
+  "/resend-verification",
+  validateBrowserSecurity,
+  verificationRateLimit,
+  resendVerificationController
+);
+
+// Password reset
+router.post(
+  "/forgot-password",
+  validateBrowserSecurity,
+  passwordResetRateLimit,
+  forgotPassword
+);
+
+router.post(
+  "/reset-password",
+  validateBrowserSecurity,
+  passwordResetRateLimit,
+  resetPasswordController
+);
+
+// Password change
+router.post(
+  "/change-password",
+  validateBrowserSecurity,
   authenticate,
-  me
+  sensitiveActionRateLimit,
+  changePasswordController
 );
 
 export default router;

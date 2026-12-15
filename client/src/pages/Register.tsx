@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+
+import { useState, type SubmitEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { AxiosError } from "axios";
 
@@ -8,9 +9,7 @@ import { registerFormSchema } from "../validators/auth.validator";
 export default function Register() {
   const navigate = useNavigate();
 
-  const register = useAuthStore(
-    (state) => state.register
-  );
+  const register = useAuthStore((state) => state.register);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,7 +18,9 @@ export default function Register() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (
+    event: SubmitEvent<HTMLFormElement>
+  ): Promise<void> => {
     event.preventDefault();
     setError("");
 
@@ -39,7 +40,15 @@ export default function Register() {
 
       await register(validation.data);
 
-      navigate("/app", { replace: true });
+      // Registration requires email verification.
+      // The user is not authenticated yet.
+      await navigate("/login", {
+        replace: true,
+        state: {
+          message:
+            "Registration submitted! Check your email for a verification link before signing in.",
+        },
+      });
     } catch (err) {
       const apiError = err as AxiosError<{
         message?: string;
@@ -57,23 +66,32 @@ export default function Register() {
   return (
     <main className="auth-page">
       <section className="auth-card">
-
         <Link to="/register" className="brand-logo">
           H<span>.</span>
         </Link>
 
         <div className="auth-heading">
-          <p className="auth-eyebrow">YOUR STORY STARTS HERE</p>
+          <p className="auth-eyebrow">
+            YOUR STORY STARTS HERE
+          </p>
 
           <h1>Find your people.</h1>
 
-          <p>Create your Hangouts account and meet someone new.</p>
+          <p>
+            Create your Hangouts account and meet someone new.
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="auth-form">
-
+        <form
+          onSubmit={(event) => {
+            void handleSubmit(event);
+          }}
+          className="auth-form"
+        >
           <div className="form-group">
-            <label htmlFor="email">Email address</label>
+            <label htmlFor="email">
+              Email address
+            </label>
 
             <input
               id="email"
@@ -81,13 +99,15 @@ export default function Register() {
               placeholder="you@example.com"
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(event) => setEmail(event.target.value)}
               required
             />
           </div>
 
           <div className="form-group">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">
+              Password
+            </label>
 
             <input
               id="password"
@@ -95,7 +115,7 @@ export default function Register() {
               placeholder="Create a password"
               autoComplete="new-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(event) => setPassword(event.target.value)}
               required
             />
 
@@ -116,7 +136,9 @@ export default function Register() {
               placeholder="Enter your password again"
               autoComplete="new-password"
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              onChange={(event) =>
+                setConfirmPassword(event.target.value)
+              }
               required
             />
           </div>
@@ -134,7 +156,6 @@ export default function Register() {
           >
             {loading ? "Creating account..." : "Create account"}
           </button>
-
         </form>
 
         <p className="auth-footer">
@@ -145,7 +166,6 @@ export default function Register() {
         <div className="auth-decoration">
           GOOD PEOPLE. GOOD TIMES. HANGOUTS.
         </div>
-
       </section>
     </main>
   );

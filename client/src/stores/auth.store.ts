@@ -45,8 +45,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
     initializationPromise = (async () => {
       try {
-        // Attempt to restore the session using the
-        // HTTP-only refresh cookie.
+        // Restore authentication using the HTTP-only refresh cookie.
         const response = await api.post<AuthResponse>(
           "/auth/refresh"
         );
@@ -84,19 +83,15 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   register: async (credentials) => {
-    const response = await api.post<AuthResponse>(
-      "/auth/register",
-      {
-        email: credentials.email,
-        password: credentials.password,
-      }
-    );
-
-    set({
-      user: response.data.data.user,
-      status: "authenticated",
-      initialized: true,
+    // Registration only creates the account and sends
+    // an email verification link.
+    await api.post("/auth/register", {
+      email: credentials.email,
+      password: credentials.password,
     });
+
+    // Do not authenticate the user here.
+    // Email verification is required before login.
   },
 
   logout: async () => {
@@ -120,13 +115,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 }));
 
-// Automatically update authentication state when
-// the API client cannot restore an expired session.
+// Synchronize authentication state when refresh fails.
 if (typeof window !== "undefined") {
-  window.addEventListener(
-    "hangouts:auth-expired",
-    () => {
-      useAuthStore.getState().setUnauthenticated();
-    }
-  );
+  window.addEventListener("hangouts:auth-expired", () => {
+    useAuthStore.getState().setUnauthenticated();
+  });
 }
